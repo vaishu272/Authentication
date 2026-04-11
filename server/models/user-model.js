@@ -2,29 +2,47 @@ import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 
 // Create Collection Schema
-const userSchema = new mongoose.Schema({
-  username: {
-    type: String,
-    required: true,
+const userSchema = new mongoose.Schema(
+  {
+    username: {
+      type: String,
+      required: true,
+    },
+    email: {
+      type: String,
+      required: true,
+      unique: true,
+    },
+    phone: {
+      type: String,
+      required: true,
+    },
+    password: {
+      type: String,
+      required: true,
+    },
+
+    profileImage: {
+      type: String,
+      default: "",
+    },
+    galleryImages: {
+      type: [String],
+      default: [],
+    },
+    refreshToken: {
+      type: String,
+    },
+    refreshTokenExpiresAt: {
+      type: Date,
+    },
+    isAdmin: {
+      type: Boolean,
+      default: false,
+    },
   },
-  email: {
-    type: String,
-    required: true,
-    unique: true,
-  },
-  phone: {
-    type: String,
-    required: true,
-  },
-  password: {
-    type: String,
-    required: true,
-  },
-  isAdmin: {
-    type: Boolean,
-    default: false,
-  },
-});
+  { timestamps: true },
+);
 
 // Secure password with bcrypt - Hash password before saving
 userSchema.pre("save", async function () {

@@ -1,5 +1,9 @@
 import { User } from "../models/user-model.js";
-import { generateToken } from "../utils/generate-token.js";
+import { hashToken } from "../utils/hash-token.js";
+import {
+  generateAccessToken,
+  generateRefreshToken,
+} from "../utils/generate-token.js";
 
 export const register = async (req, res) => {
   try {
@@ -12,32 +16,50 @@ export const register = async (req, res) => {
     }
 
     // Create user
-    const userCreated = await User.create({
+    await User.create({
       username,
       email,
       phone,
       password,
     });
 
-    const token = generateToken(userCreated);
-
-    res.cookie("token", token, {
-      httpOnly: true,
-      secure: false,
-      sameSite: "lax",
-      maxAge: 24 * 60 * 60 * 1000,
-    });
-
-    res.status(201).json({
-      message: "User registered successfully",
-      user: userCreated,
-      userId: userCreated._id.toString(),
+    return res.status(201).json({
+      message: "User registered successfully. Please login.",
     });
   } catch (error) {
     console.log(error);
     res.status(500).json({
       message: error.message,
       stack: error.stack,
+    });
+  }
+};
+
+export const refreshAccessToken = async (req, res) => {
+  try {
+    const refreshToken = req.cookies.refreshToken;
+
+    if (!refreshToken) {
+      return res.status(401).json({ message: "No refresh token" });
+    }
+
+    const hashedIncoming = hashToken(refreshToken);
+    const user = await User.findOne({ refreshToken: hashedIncoming });
+
+    if (!user) {
+      return res
+        .status(401)
+        .json({ message: "Invalid or expired refresh token" });
+    }
+
+    const newAccessToken = generateAccessToken(user);
+
+    return res.status(200).json({
+      accessToken: newAccessToken,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      message: "Internal server error",
     });
   }
 };
@@ -61,17 +83,27 @@ export const login = async (req, res) => {
       });
     }
 
-    const token = generateToken(userExist);
+    const accessToken = generateAccessToken(userExist);
+    const refreshToken = generateRefreshToken();
 
-    res.cookie("token", token, {
+    // store hashed refresh token in DB
+    userExist.refreshToken = hashToken(refreshToken);
+    userExist.refreshTokenExpiresAt = new Date(
+      Date.now() + 7 * 24 * 60 * 60 * 1000,
+    );
+    await userExist.save();
+
+    // send refresh token in secure cookie
+    res.cookie("refreshToken", refreshToken, {
       httpOnly: true,
-      secure: false, // true in production https
+      secure: false,
       sameSite: "lax",
-      maxAge: 24 * 60 * 60 * 1000,
+      maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
     return res.status(200).json({
       message: "Login successful",
+      accessToken,
       userId: userExist._id,
     });
   } catch (error) {
@@ -89,57 +121,29 @@ export const user = async (req, res) => {
   }
 };
 
-export const updateProfile = async (req, res) => {
-  try {
-    const userId = req.user._id;
-    const { username, phone, email } = req.body;
-
-    // optional duplicate email check
-    const existingEmail = await User.findOne({
-      email,
-      _id: { $ne: userId },
-    });
-
-    if (existingEmail) {
-      return res.status(400).json({
-        message: "Email already in use",
-      });
-    }
-
-    const updatedUser = await User.findByIdAndUpdate(
-      userId,
-      { username, phone, email },
-      { new: true },
-    ).select("-password");
-
-    res.status(200).json({
-      success: true,
-      userData: updatedUser,
-      message: "Profile updated successfully",
-    });
-  } catch (error) {
-    res.status(500).json({
-      message: "Profile update failed",
-    });
-  }
-};
-
 export const logout = async (req, res) => {
   try {
-    res.clearCookie("token", {
+    const refreshToken = req.cookies.refreshToken;
+
+    if (refreshToken) {
+      const hashedIncoming = hashToken(refreshToken);
+      await User.findOneAndUpdate(
+        { refreshToken: hashedIncoming },
+        { refreshToken: null },
+      );
+    }
+
+    res.clearCookie("refreshToken", {
       httpOnly: true,
       secure: false,
       sameSite: "lax",
-      path: "/",
     });
 
-    res.status(200).json({
-      success: true,
+    return res.status(200).json({
       message: "Logout successful",
     });
   } catch (error) {
     return res.status(500).json({
-      success: false,
       message: "Logout failed",
     });
   }

@@ -1,12 +1,10 @@
 import { useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
-import axios from "axios";
 import { useForm } from "react-hook-form";
 import { useAuth } from "../store/auth";
-import { useEffect } from "react";
 
 const Login = () => {
-  const { isLoggedIn } = useAuth();
+  const { LoginUser } = useAuth();
   const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState("");
@@ -24,42 +22,21 @@ const Login = () => {
     },
   });
 
-  const { userAuthentication } = useAuth();
-
-  useEffect(() => {
-    if (isLoggedIn) {
-      navigate("/");
-    }
-  }, [isLoggedIn, navigate]);
-
   const onSubmit = async (data) => {
     setServerError("");
 
     try {
-      // Added withCredentials to ensure the HTTP-Only cookie gets saved correctly!
-      await axios.post("/api/auth/login", data, {
-        withCredentials: true,
-      });
-
-      // ✅ update auth context immediately
-      await userAuthentication();
+      await LoginUser(data.email, data.password);
 
       reset();
       navigate("/");
-      navigate("/"); // redirect to home or dashboard upon successful login
     } catch (error) {
       const resData = error.response?.data;
 
       let errorMessage = "Login failed";
 
-      if (resData) {
-        if (resData.extraDetails && typeof resData.extraDetails === "object") {
-          errorMessage = Object.values(resData.extraDetails)[0];
-        } else if (resData.message || resData.msg) {
-          errorMessage = resData.message || resData.msg;
-        } else if (resData.extraDetails) {
-          errorMessage = resData.extraDetails;
-        }
+      if (resData?.message) {
+        errorMessage = resData.message;
       }
 
       setServerError(errorMessage);
@@ -73,7 +50,7 @@ const Login = () => {
   return (
     <section className="min-h-[calc(100vh-80px)] flex items-center justify-center p-6 relative overflow-hidden">
       {/* Background decoration */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-purple-500/20 rounded-full blur-[120px] -z-10 animate-pulse"></div>
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-125 h-125 bg-purple-500/20 rounded-full blur-[120px] -z-10 animate-pulse"></div>
 
       <main className="w-full max-w-4xl">
         <div className="bg-neutral-900/60 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl overflow-hidden relative flex flex-col md:flex-row">

@@ -23,7 +23,7 @@ export const authMiddleware = async (req, res, next) => {
   }
 
   try {
-    const isVerified = jwt.verify(token, process.env.JWT_SECRET_KEY || "");
+    const isVerified = jwt.verify(token, process.env.JWT_ACCESS_SECRET || "");
 
     // Getting user details minus the password
     const userData = await User.findById(
@@ -31,7 +31,9 @@ export const authMiddleware = async (req, res, next) => {
     ).select("-password");
 
     if (!userData) {
-      return res.status(401).json({ message: "Unauthorized, User not found" });
+      return res
+        .status(401)
+        .json({ message: "Unauthorized, Sign in to access" });
     }
 
     req.token = token;

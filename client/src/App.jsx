@@ -9,6 +9,7 @@ import Error404 from "./pages/Error404";
 import Navbar from "./components/Navbar";
 import UrlShortener from "./pages/UrlShortener";
 import Profile from "./pages/Profile";
+import Gallery from "./pages/Gallery";
 
 const App = () => {
   return (
@@ -18,6 +19,7 @@ const App = () => {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/about" element={<About />} />
+          <Route path="/gallery" element={<Gallery />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/service" element={<Service />} />
           <Route path="/shortener" element={<UrlShortener />} />

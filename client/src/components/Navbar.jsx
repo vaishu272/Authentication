@@ -48,6 +48,13 @@ const Navbar = () => {
         Shortener
       </NavLink>
       <NavLink
+        to="/gallery"
+        className={linkClass}
+        onClick={() => setMenuOpen(false)}
+      >
+        Gallery
+      </NavLink>
+      <NavLink
         to="/contact"
         className={linkClass}
         onClick={() => setMenuOpen(false)}

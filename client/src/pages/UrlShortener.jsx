@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
+import { useAuth } from "../store/auth";
 
 const UrlShortener = () => {
   const [originalUrl, setOriginalUrl] = useState("");
@@ -8,6 +9,8 @@ const UrlShortener = () => {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState("");
+
+  const { accessToken, isLoading } = useAuth();
 
   const fetchHistory = async () => {
     try {
@@ -21,8 +24,10 @@ const UrlShortener = () => {
   };
 
   useEffect(() => {
-    fetchHistory();
-  }, []);
+    if (!isLoading && accessToken) {
+      fetchHistory();
+    }
+  }, [isLoading, accessToken]);
 
   const handleShorten = async (e) => {
     e.preventDefault();

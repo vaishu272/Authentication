@@ -1,15 +1,19 @@
 import jwt from "jsonwebtoken";
+import crypto from "crypto";
 
-// Json web token
-export const generateToken = (user) => {
+export const generateAccessToken = (user) => {
   return jwt.sign(
     {
       userId: user._id.toString(),
       isAdmin: user.isAdmin,
     },
-    process.env.JWT_SECRET_KEY,
+    process.env.JWT_ACCESS_SECRET,
     {
-      expiresIn: "30d",
+      expiresIn: "15m",
     },
   );
+};
+
+export const generateRefreshToken = () => {
+  return crypto.randomBytes(40).toString("hex");
 };

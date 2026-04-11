@@ -8,12 +8,14 @@ import contactRoute from "./routes/contact-router.js";
 import urlRoute from "./routes/url-router.js";
 import { connectDB } from "./utils/db.js";
 import { errorMiddleware } from "./middlewares/error-middleware.js";
+import mongoose from "mongoose";
 
 dotenv.config();
 const app = express();
 
 app.use(express.json());
 app.use(cookieParser());
+app.use(express.urlencoded({ extended: true }));
 
 app.use(
   cors({
@@ -65,4 +67,10 @@ connectDB().then(() => {
   app.listen(PORT, () => {
     console.log(`Server is running at http://localhost:${PORT}`);
   });
+});
+
+process.on("SIGINT", async () => {
+  console.log("Server shutting down...");
+  await mongoose.disconnect();
+  process.exit(0);
 });
