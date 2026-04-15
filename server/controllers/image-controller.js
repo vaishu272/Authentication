@@ -7,6 +7,15 @@ const getSafeUsername = (username) =>
 
 const getFileExtension = (filename) => filename.split(".").pop().toLowerCase();
 
+const convertToMB = (bytes) => (bytes / 1024 / 1024).toFixed(2);
+
+// reusable per-user storage updater
+const updateUserStorage = async (userId, bytes) => {
+  await User.findByIdAndUpdate(userId, {
+    $inc: { storageUsed: bytes },
+  });
+};
+
 export const updateProfile = async (req, res) => {
   try {
     const userId = req.user._id;
@@ -69,11 +78,35 @@ export const updateProfile = async (req, res) => {
         streamifier.createReadStream(req.file.buffer).pipe(stream);
       });
 
+      await updateUserStorage(userId, req.file.size);
+
+      const currentUser = await User.findById(userId).select("storageUsed");
+
+      console.log(
+        `${safeUsername} profile storage used:`,
+        convertToMB(currentUser.storageUsed),
+        "MB",
+      );
+
+      try {
+        const usage = await cloudinary.api.usage();
+
+        console.log("Cloudinary total storage:", usage.storage.usage);
+
+        console.log(
+          "Cloudinary total storage:",
+          convertToMB(usage.storage.usage),
+          "MB",
+        );
+      } catch (usageError) {
+        console.log("Usage API timeout:", usageError.message);
+      }
+
       updateData.profileImage = result.secure_url;
     }
 
     const updatedUser = await User.findByIdAndUpdate(userId, updateData, {
-      new: true,
+      returnDocument: "after",
       runValidators: true,
     }).select("-password");
 
@@ -99,6 +132,13 @@ export const uploadGallery = async (req, res) => {
 
     const safeUsername = getSafeUsername(req.user.username);
 
+    const totalUploadSize = req.files.reduce((sum, file) => sum + file.size, 0);
+    console.log(
+      "Gallery total request size:",
+      convertToMB(totalUploadSize),
+      "MB",
+    );
+
     for (const file of req.files) {
       const extension = getFileExtension(file.originalname);
 
@@ -119,7 +159,34 @@ export const uploadGallery = async (req, res) => {
         streamifier.createReadStream(file.buffer).pipe(stream);
       });
 
+      console.log(
+        `${file.originalname} uploaded:`,
+        convertToMB(file.size),
+        "MB",
+      );
       imageUrls.push(result.secure_url);
+    }
+
+    await updateUserStorage(userId, totalUploadSize);
+
+    const updatedStorage = await User.findById(userId).select("storageUsed");
+
+    console.log(
+      `${safeUsername} total storage:`,
+      convertToMB(updatedStorage.storageUsed),
+      "MB",
+    );
+
+    try {
+      const usage = await cloudinary.api.usage();
+
+      console.log(
+        "Cloudinary total storage:",
+        convertToMB(usage.storage.usage),
+        "MB",
+      );
+    } catch (usageError) {
+      console.log("Usage API timeout:", usageError.message);
     }
 
     const updatedUser = await User.findByIdAndUpdate(
@@ -129,7 +196,7 @@ export const uploadGallery = async (req, res) => {
           galleryImages: { $each: imageUrls },
         },
       },
-      { new: true },
+      { returnDocument: "after" },
     );
 
     res.status(200).json({

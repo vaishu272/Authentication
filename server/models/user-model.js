@@ -30,6 +30,12 @@ const userSchema = new mongoose.Schema(
       type: [String],
       default: [],
     },
+
+    storageUsed: {
+      type: Number,
+      default: 0,
+    },
+
     refreshToken: {
       type: String,
     },
